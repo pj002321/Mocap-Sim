@@ -4,21 +4,27 @@
 Gazebo 속 공정 기계가 반응(정지/감속/접근/회전)하는 ROS 2 시뮬레이션.
 
 ```
-[Mocap-Sample, macOS/Windows]            [이 프로젝트, 네이티브 Ubuntu + GPU]
+[Mocap-Sample, macOS/Windows]            [이 프로젝트, Ubuntu 24.04]
 웹캠 → 수신호 인식 ──rosbridge(9090)──▶ /hand_signal → signal_listener → /cmd_vel → Gazebo 기계
 ```
 
-## 요구 환경 (결정 사항)
+## 요구 환경
 
-- **네이티브 Ubuntu 24.04 LTS + GPU** (Docker/VM은 GPU 렌더링이 번역 계층을 타서 제외)
-- ROS 2 **Jazzy** + Gazebo **Harmonic** (Ubuntu 24.04 기본 페어링)
+Ubuntu 24.04 LTS + ROS 2 **Jazzy** + Gazebo **Harmonic** (기본 페어링). 두 가지 구축 경로:
 
-## 설치 (Ubuntu 머신에서 1회)
+| 경로 | 렌더링 | 비고 |
+|---|---|---|
+| **A. UTM/VMware VM (Apple Silicon Mac)** — 현재 검증된 구성 | CPU (`LIBGL_ALWAYS_SOFTWARE=1` 필수) | arm64 Ubuntu ISO 사용. 현재 워크로드엔 충분 |
+| B. 네이티브 x86 PC + NVIDIA GPU — 추후 옵션 | 진짜 GPU | 센서 시뮬레이션 등 무거운 워크로드로 확장할 때 |
+
+## 설치 (Ubuntu에서 1회)
 
 ```bash
-# 1. GPU 드라이버 (NVIDIA 기준)
-sudo ubuntu-drivers install
-sudo reboot
+# 0. (경로 B의 네이티브 + NVIDIA 머신에서만) GPU 드라이버 — VM에서는 건너뜀
+# sudo ubuntu-drivers install && sudo reboot
+
+# 1. (경로 A의 VM에서만) CPU 렌더링 강제 — 이거 없으면 Gazebo가 크래시남
+echo 'export LIBGL_ALWAYS_SOFTWARE=1' >> ~/.bashrc && source ~/.bashrc
 
 # 2. ROS 2 Jazzy
 sudo apt install -y software-properties-common curl
@@ -32,7 +38,7 @@ sudo apt update
 sudo apt install -y ros-jazzy-desktop ros-jazzy-ros-gz ros-jazzy-rosbridge-server \
                     python3-colcon-common-extensions
 
-# 3. 빌드
+# 3. 빌드 (변경 없음)
 cd Mocap-Sim
 source /opt/ros/jazzy/setup.bash
 colcon build
