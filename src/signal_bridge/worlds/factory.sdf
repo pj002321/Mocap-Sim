@@ -10,6 +10,10 @@
     <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
     <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
     <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <!-- 주의: 이 기본 월드에는 라이다가 없다 (VM 소프트웨어 렌더링에서 센서 렌더링이
+         세그폴트). 구역 감속은 signal_listener가 오도메트리 + 장애물 좌표(파라미터,
+         아래 pallet 위치와 일치해야 함)로 계산한다. 라이다 실사용은 factory_lidar.sdf
+         (lidar:=true, 네이티브 GPU) 참고. -->
 
     <light type="directional" name="sun">
       <cast_shadows>true</cast_shadows>
@@ -27,6 +31,34 @@
         <visual name="visual">
           <geometry><plane><normal>0 0 1</normal><size>50 50</size></plane></geometry>
           <material><ambient>0.7 0.7 0.7 1</ambient><diffuse>0.7 0.7 0.7 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- 라이다 검증용 정적 장애물: 기계 전방의 적재물 2개 -->
+    <model name="pallet_1">
+      <static>true</static>
+      <pose>4 0 0.3 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>0.8 1.2 0.6</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.8 1.2 0.6</size></box></geometry>
+          <material><ambient>0.5 0.35 0.15 1</ambient><diffuse>0.5 0.35 0.15 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="pallet_2">
+      <static>true</static>
+      <pose>6 -2 0.3 0 0 0.7</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>0.8 1.2 0.6</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.8 1.2 0.6</size></box></geometry>
+          <material><ambient>0.5 0.35 0.15 1</ambient><diffuse>0.5 0.35 0.15 1</diffuse></material>
         </visual>
       </link>
     </model>

@@ -14,7 +14,7 @@ Ubuntu 24.04 LTS + ROS 2 **Jazzy** + Gazebo **Harmonic** (기본 페어링). 두
 
 | 경로 | 렌더링 | 비고 |
 |---|---|---|
-| **A. UTM/VMware VM (Apple Silicon Mac)** — 현재 검증된 구성 | CPU (`LIBGL_ALWAYS_SOFTWARE=1` 필수) | arm64 Ubuntu ISO 사용. 현재 워크로드엔 충분 |
+| **A. UTM/VMware VM (Apple Silicon Mac)** — 현재 검증된 구성 | Mesa 자동 (별도 설정 불필요; Mesa 25.x 기준) | arm64 Ubuntu ISO 사용. 현재 워크로드엔 충분 |
 | B. 네이티브 x86 PC + NVIDIA GPU — 추후 옵션 | 진짜 GPU | 센서 시뮬레이션 등 무거운 워크로드로 확장할 때 |
 
 ## 설치 (Ubuntu에서 1회)
@@ -23,8 +23,10 @@ Ubuntu 24.04 LTS + ROS 2 **Jazzy** + Gazebo **Harmonic** (기본 페어링). 두
 # 0. (경로 B의 네이티브 + NVIDIA 머신에서만) GPU 드라이버 — VM에서는 건너뜀
 # sudo ubuntu-drivers install && sudo reboot
 
-# 1. (경로 A의 VM에서만) CPU 렌더링 강제 — 이거 없으면 Gazebo가 크래시남
-echo 'export LIBGL_ALWAYS_SOFTWARE=1' >> ~/.bashrc && source ~/.bashrc
+# 1. 렌더링 설정은 필요 없다. Mesa 25.x부터 VM에서도 자동 폴백이 동작하며,
+#    과거의 LIBGL_ALWAYS_SOFTWARE=1 강제는 오히려 세그폴트를 일으킨다.
+#    ~/.bashrc에 남아 있다면 지울 것: grep LIBGL ~/.bashrc
+#    (구형 Mesa에서 화면이 깨지면 FORCE_SW=1 ./tools/run_sim.sh 로 실행)
 
 # 2. ROS 2 Jazzy
 sudo apt install -y software-properties-common curl
@@ -46,14 +48,46 @@ colcon build
 
 ## 실행
 
+### 더블클릭 실행 (권장)
+
+최초 1회만 터미널에서 런처를 설치하면:
+
 ```bash
-source /opt/ros/jazzy/setup.bash
-source install/setup.bash
-ros2 launch signal_bridge sim.launch.py            # Gazebo GUI + 전체 스택
-# GUI 없이: ros2 launch signal_bridge sim.launch.py headless:=true
+~/Mocap-Sim/tools/install_launcher.sh
 ```
 
-실행되는 것: Gazebo(factory 월드 + 차동구동 기계) / ROS-Gazebo 브리지 / rosbridge 서버(9090) / 신호 변환 노드
+이후로는 **바탕화면의 "Mocap-Sim 시뮬레이터" 아이콘 더블클릭** 또는 활동(Super 키)에서
+"Mocap" 검색으로 실행한다. 아이콘 우클릭 → "헤드리스"로 GUI 없는 실행도 가능.
+(아이콘이 물음표로 보이면 우클릭 → "실행 허용" 한 번)
+
+### 터미널 실행
+
+원클릭 스크립트 하나로 환경 설정 → 증분 빌드 → 전체 스택 실행까지 끝난다:
+
+```bash
+./tools/run_sim.sh                    # Gazebo GUI + 전체 스택
+./tools/run_sim.sh headless:=true     # GUI 없이
+./tools/run_sim.sh lidar:=true        # 라이다 장착 월드 — 네이티브 GPU 전용
+```
+
+**라이다는 네이티브 GPU 우분투에서만 켤 것.** VM(소프트웨어 렌더링)에서는 센서
+렌더링이 세그폴트로 죽는다. 기본 월드에서는 구역 감속이 라이다 대신
+오도메트리 + 장애물 좌표(ground truth)로 동일하게 동작한다.
+
+파일 탐색기에서 `tools/run_sim.sh` 더블클릭 → "프로그램으로 실행"으로도 된다.
+
+<details>
+<summary>수동 실행 (스크립트가 하는 일)</summary>
+
+```bash
+source /opt/ros/jazzy/setup.bash
+colcon build
+source install/setup.bash
+ros2 launch signal_bridge sim.launch.py
+```
+</details>
+
+실행되는 것: Gazebo(factory 월드 + 차동구동 기계 + 장애물) / ROS-Gazebo 브리지(/cmd_vel, /odom, /scan) / rosbridge 서버(9090) / 신호 변환 노드(구역 감속: 위험 <1m 전진 금지, 경고 <2m 감속)
 
 ## 인식기 연결 (macOS/Windows 쪽에서)
 

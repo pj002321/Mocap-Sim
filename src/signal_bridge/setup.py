@@ -10,7 +10,7 @@ setup(
         ("share/ament_index/resource_index/packages", [f"resource/{package_name}"]),
         (f"share/{package_name}", ["package.xml"]),
         (f"share/{package_name}/launch", ["launch/sim.launch.py"]),
-        (f"share/{package_name}/worlds", ["worlds/factory.sdf"]),
+        (f"share/{package_name}/worlds", ["worlds/factory.sdf", "worlds/factory_lidar.sdf"]),
     ],
     install_requires=["setuptools"],
     zip_safe=True,
